@@ -1,0 +1,5 @@
+# the games are downloaded, everything else is built
+bcg.zip
+src/
+build/
+build.log

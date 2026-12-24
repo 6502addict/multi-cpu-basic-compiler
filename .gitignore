@@ -1,0 +1,5 @@
+/basc
+/flexcmd
+/.libdir
+/tests/*
+!/tests/*.bas
