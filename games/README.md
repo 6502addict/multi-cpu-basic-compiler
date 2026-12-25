@@ -28,6 +28,26 @@ Only some targets:
 
 The results are in `build/<target>/`. The errors are in `build.log`.
 
+## Linux
+
+The target `linux` goes through C (`gcc`) : play with
+`build/linux/aceyducey.run`.
+
+## CP/M disks
+
+The target `8080-cpm` makes `.COM` files.  Then :
+
+    make disks
+
+copies them to `build/disks/games1.dsk` ... `games4.dsk`, data disks for the
+Altair 8800.  Use one as drive B: and type `B:ACEYDUCE`.  Ctrl-C stops a game.
+With em, add the image to the list of the drives in `altair.js` :
+
+    device.attach_io("mits-88-dcdd.so", 0x08, 0x0A,
+        "machines/altair/disks/dcdd/cpm22b23-56k.dsk,machines/altair/disks/dcdd/games1.dsk");
+
+Some names are shortened : `SSTARTRK`, `SSTRKINS`, `TICTAC1`, `TICTAC2`.
+
 ## Games that are not compiled
 
 | Game | Reason |

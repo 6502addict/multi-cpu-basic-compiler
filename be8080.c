@@ -12,6 +12,9 @@
  *   Alcyane A6E (option -e alcyane) : 8251 at ports 90H and D0H, RAM from
  *      2000.  The program is at 2000.
  *
+ *   CP/M (option -e cpm) : a .COM file, the console through the BDOS, the
+ *      end is a warm boot.  The program is at 0100.
+ *
  *   start - ...   runtime (variables first), constants, code, texts, then
  *                 the variables of the program
  *   ... - top     the stack grows down from DBASE, above it : the input
@@ -471,10 +474,13 @@ static int generate(FILE *output, FILE *runtime, const struct program *program)
     fprintf(out, ";  basc -t 8080p : program for the %s\n"
                  ";  z80asm -8 -fh -o prog.hex prog.s   (Intel hex)\n"
                  ";  loaded at %04XH, started with G %X\n;\n",
-            option_alcyane ? "Alcyane A6E (8251)" : "Altair 8800 (88-2SIO, ALTMON)",
+            option_alcyane ? "Alcyane A6E (8251)" :
+            option_cpm ? "CP/M 2.2" : "Altair 8800 (88-2SIO, ALTMON)",
             CODE_START, CODE_START);
     fprintf(out, "         .8080\n");
     equate("ALCYANE", "%d", option_alcyane);
+    equate("CPM", "%d", option_cpm);
+    equate("MEMTOP", "0%04lXH", (long) DATA_END);
     equate("DBASE", "0%04lXH", data_base);
     equate("WRAPV", "%d", option_wrap);
     equate("SMAX", "%d", option_string - 1);
@@ -528,6 +534,8 @@ static int generate(FILE *output, FILE *runtime, const struct program *program)
 
     fprintf(out, ";\n;  Program\n;\n");
     fprintf(out, "MAIN:\n");
+    if (option_cpm)
+        CODE("CALL", "%s", "CPMMEM");   /* before the stack is moved */
     CODE("LXI", "SP,DBASE");
     CODE("CALL", "RTINIT");
     if (prog->uses_data)

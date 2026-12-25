@@ -3,3 +3,5 @@
 /.libdir
 /tests/*
 !/tests/*.bas
+/cpmdisk
+win32-retro-tools/

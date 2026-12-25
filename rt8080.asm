@@ -89,13 +89,74 @@ SEED:    DS     3                  ; RND : 3 bytes, high byte first, cleared at 
 ;======================================================================
 ;  MACHINE INTERFACE : the console.  ALCYANE = 0 : Altair 8800 with a
 ;  88-2SIO (the serial board of ALTMON), 1 : Alcyane A6E with an 8251.
-;  The compiler defines ALCYANE.  CHIN, COUT and CHKBRK keep B, C, D, E, H, L.
+;  CPM = 1 : the console of CP/M.  The compiler defines ALCYANE and CPM.  CHIN, COUT and CHKBRK keep B, C, D, E, H, L.
 ;======================================================================
 CR       EQU    13
 LF       EQU    10
 SPACE    EQU    32
 CTRLC    EQU    3
 
+         IF     CPM
+;  CP/M : the console through the BDOS, the program runs on any machine
+BDOS     EQU    0005H
+DIRCON   EQU    6                  ; direct console input / output
+PRTXT    EQU    9                  ; print a text ended by $
+
+MINIT:   RET
+
+MONITOR: JMP    0000H              ; warm boot
+
+;  the BDOS starts at the address found at 0006H : it must be above MEMTOP
+CPMMEM:  LDA    0007H
+         CPI    MEMTOP/256
+         RNC
+         LXI    D,CPMMSG
+         MVI    C,PRTXT
+         CALL   BDOS
+         JMP    MONITOR
+CPMMSG:  DB     'NOT ENOUGH MEMORY',CR,LF,'$'
+
+;  A = the character typed, 0 if there is none
+CPMKEY:  PUSH   B
+         PUSH   D
+         PUSH   H
+         MVI    C,DIRCON
+         MVI    E,0FFH
+         CALL   BDOS
+         POP    H
+         POP    D
+         POP    B
+         ANI    7FH
+         RET
+
+CHIN:    CALL   CPMKEY
+         JZ     CHIN
+         RET
+
+;  send A, a CR is followed by a LF
+COUT:    CPI    CR
+         JNZ    COUT1
+         CALL   COUT1
+         MVI    A,LF
+COUT1:   PUSH   PSW
+         PUSH   B
+         PUSH   D
+         PUSH   H
+         MOV    E,A
+         MVI    C,DIRCON
+         CALL   BDOS
+         POP    H
+         POP    D
+         POP    B
+         POP    PSW
+         RET
+
+;  stop if Ctrl-C has been typed
+CHKBRK:  CALL   CPMKEY
+         CPI    CTRLC
+         RNZ
+         JMP    ERBRK
+         ELSE
          IF     ALCYANE
 SIOD     EQU    90H                ; 8251 data
 SIOC     EQU    0D0H               ; 8251 command (write) and status (read)
@@ -188,6 +249,7 @@ CHKBRK:  IN     SIOS
          CPI    CTRLC
          RNZ
          JMP    ERBRK
+         ENDIF
          ENDIF
 ;<BARE
 ;>CORE

@@ -3,6 +3,7 @@
 #   1. download bcg.zip into this directory (see README.md)
 #   2. make                            all the games for all the targets
 #      make TARGETS="8080 6809"        only for some targets
+#      make disks                      CP/M disks with the games of 8080-cpm
 #      make clean                      removes build/
 #      make distclean                  removes build/ and src/
 #
@@ -11,6 +12,7 @@
 
 BASC    ?= ../basc
 FLEXCMD ?= ../flexcmd
+CPMDISK ?= ../cpmdisk
 RT      ?= ..
 
 # the assemblers, found in the PATH
@@ -22,7 +24,7 @@ LD65    ?= ld65
 ASM8060 ?= cpu8060asm
 Z80ASM  ?= z80asm
 
-TARGETS ?= 2650 2650p 6800 6800-flex 6809 6809-flex 6502 8060 8080
+TARGETS ?= 2650 2650p 6800 6800-flex 6809 6809-flex 6502 8060 8080 8080-cpm c linux
 
 # options given to basc, for all the games and for one game
 BASCFLAGS ?=
@@ -43,6 +45,9 @@ EXT_6809-flex = cmd
 EXT_6502      = bin
 EXT_8060      = hex
 EXT_8080      = hex
+EXT_8080-cpm  = com
+EXT_c         = c
+EXT_linux     = run
 
 SOURCES = $(wildcard src/*.bas)
 GAMES   = $(SOURCES:src/%.bas=%)
@@ -55,7 +60,7 @@ SKIP_2650 = battle civilwar ftball hangman hockey salvo superstartrek
 games_of = $(filter-out $(SKIP) $(SKIP_$(1)),$(GAMES))
 FILES    = $(foreach t,$(TARGETS),$(patsubst %,build/$(t)/%.$(EXT_$(t)),$(call games_of,$(t))))
 
-.PHONY: all build summary clean distclean
+.PHONY: all build summary disks clean distclean
 .DELETE_ON_ERROR:
 .SECONDARY:
 
@@ -136,6 +141,47 @@ build/8080/%.hex: src/%.bas
 	@mkdir -p $(dir $@)
 	$(BASC) -t 8080p $(FLAGS) -r $(RT)/rt8080.asm -o build/8080/$*.asm $<
 	$(Z80ASM) -8 -fh -o$@ build/8080/$*.asm
+
+build/8080-cpm/%.com: src/%.bas
+	@mkdir -p $(dir $@)
+	$(BASC) -t 8080p $(FLAGS) -e cpm -r $(RT)/rt8080.asm -o build/8080-cpm/$*.asm $<
+	$(Z80ASM) -8 -fb -o$@ build/8080-cpm/$*.asm
+
+# ---------------------------------------------------------------- C sources
+# one portable C file for each game, to compile on any machine
+build/c/%.c: src/%.bas
+	@mkdir -p $(dir $@)
+	$(BASC) -t c $(FLAGS) -r $(RT)/rtc.c -o $@ $<
+
+# ---------------------------------------------------------------- Linux
+build/linux/%.run: src/%.bas
+	@mkdir -p $(dir $@)
+	$(BASC) -t c $(FLAGS) -r $(RT)/rtc.c -o build/linux/$*.c $<
+	$(CC) -O1 -o $@ build/linux/$*.c -lm
+
+# ---------------------------------------------------------------- CP/M disks
+# the games do not fit on one disk : build/disks/games1.dsk, games2.dsk ...
+# CP/M cuts the names to 8 characters : these ones would be the same
+SHORT = superstartrek)    name=sstartrk ;; \
+        superstartrekins) name=sstrkins ;; \
+        tictactoe1)       name=tictac1  ;; \
+        tictactoe2)       name=tictac2  ;;
+
+disks:
+	@ls build/8080-cpm/*.com > /dev/null 2>&1 || { echo "run make first" ; false ; }
+	@rm -rf build/disks ; mkdir -p build/disks/names
+	@n=1 ; $(CPMDISK) -n build/disks/games1.dsk || exit 1 ; \
+	for c in build/8080-cpm/*.com; do \
+	    name=$$(basename $$c .com) ; \
+	    case $$name in $(SHORT) esac ; \
+	    f=build/disks/names/$$name.com ; cp $$c $$f ; \
+	    $(CPMDISK) build/disks/games$$n.dsk $$f 2> /dev/null ; s=$$? ; \
+	    if [ $$s = 3 ]; then \
+	        n=$$((n+1)) ; $(CPMDISK) -n build/disks/games$$n.dsk ; \
+	        $(CPMDISK) build/disks/games$$n.dsk $$f || exit 1 ; \
+	    elif [ $$s != 0 ]; then exit 1 ; fi ; \
+	done ; rm -rf build/disks/names
+	@for d in build/disks/*.dsk; do echo "== $$d" ; $(CPMDISK) -l $$d ; done
 
 clean:
 	rm -rf build build.log

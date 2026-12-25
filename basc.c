@@ -1,7 +1,7 @@
 /*
  * basc : BASIC compiler.
  *
- *   basc [-t target] [-e bare|flex] [-w] [-s size] [-m top] [-r runtime] [-o output.asm] program.bas
+ *   basc [-t target] [-e bare|flex|altair|alcyane|cpm] [-w] [-s size] [-m top] [-r runtime] [-o output.asm] program.bas
  *
  * PolyForm Noncommercial 1.0.0, see LICENSE.
  */
@@ -12,16 +12,17 @@
 int option_wrap = 0;
 int option_flex = 0;
 int option_alcyane = 0;
+int option_cpm = 0;
 int option_string = STRING_MAX;
 long option_memtop = 0;                /* 0 : the default of the target */
 
-static const struct backend *const backends[] = { &backend_2650, &backend_2650p, &backend_6800, &backend_6809, &backend_6502, &backend_8060, &backend_8080 };
+static const struct backend *const backends[] = { &backend_2650, &backend_2650p, &backend_6800, &backend_6809, &backend_6502, &backend_8060, &backend_8080, &backend_c };
 
 static void usage(void)
 {
     size_t i;
 
-    fprintf(stderr, "usage: basc [-t target] [-e bare|flex] [-w] [-s size] [-m top] [-r runtime] [-o out.asm] file.bas\n");
+    fprintf(stderr, "usage: basc [-t target] [-e bare|flex|altair|alcyane|cpm] [-w] [-s size] [-m top] [-r runtime] [-o out.asm] file.bas\n");
     fprintf(stderr, "targets:");
     for (i = 0; i < sizeof backends / sizeof backends[0]; i++)
         fprintf(stderr, " %s", backends[i]->name);
@@ -53,6 +54,29 @@ static FILE *open_or_die(const char *name, const char *mode)
     return f;
 }
 
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+
+/* under Windows the runtimes are in lib\basc, next to basc.exe */
+static FILE *open_next_to_program(const char *name)
+{
+    char  program[MAX_PATH];
+    char  path[MAX_PATH + 64];
+    char *slash;
+    DWORD length = GetModuleFileNameA(NULL, program, sizeof program);
+
+    if (length == 0 || length >= sizeof program)
+        return NULL;
+    slash = strrchr(program, '\\');
+    if (slash == NULL)
+        return NULL;
+    *slash = '\0';
+    snprintf(path, sizeof path, "%s\\lib\\basc\\%s", program, name);
+    return fopen(path, "r");
+}
+#endif
+
 /* The runtime library of the target.  With -r it is that file.  Without it :
  * $BASC_LIB/name, then BASC_LIBDIR/name (compiled in : where make install puts
  * the runtimes), then name in the current directory. */
@@ -72,6 +96,12 @@ static FILE *open_runtime(const char *explicit_name, const char *name)
             return f;
         }
     }
+#ifdef _WIN32
+    f = open_next_to_program(name);
+    if (f != NULL) {
+        return f;
+    }
+#endif
 #ifdef BASC_LIBDIR
     snprintf(path, sizeof path, "%s/%s", BASC_LIBDIR, name);
     f = fopen(path, "r");
@@ -116,11 +146,16 @@ int main(int argc, char **argv)
             else if (strcmp(env, "bare") == 0)
                 option_flex = 0;
             else if (strcmp(env, "altair") == 0)
-                option_alcyane = 0;
-            else if (strcmp(env, "alcyane") == 0)
+                option_alcyane = option_cpm = 0;
+            else if (strcmp(env, "alcyane") == 0) {
                 option_alcyane = 1;
+                option_cpm = 0;
+            } else if (strcmp(env, "cpm") == 0) {
+                option_cpm = 1;
+                option_alcyane = 0;
+            }
             else {
-                fprintf(stderr, "option -e : bare or flex (6800p, 6809p), altair or alcyane (8080p)\n");
+                fprintf(stderr, "option -e : bare or flex (6800p, 6809p), altair, alcyane or cpm (8080p)\n");
                 return 2;
             }
         } else if (strcmp(argv[i], "-w") == 0) {
@@ -155,9 +190,14 @@ int main(int argc, char **argv)
         fprintf(stderr, "option -e alcyane : only for the target 8080p\n");
         return 2;
     }
+    if (option_cpm && backend != &backend_8080) {
+        fprintf(stderr, "option -e cpm : only for the target 8080p\n");
+        return 2;
+    }
     if (option_memtop == 0) {
         if (backend == &backend_8080)
-            option_memtop = option_alcyane ? ALCYANE_DEFAULT_TOP : ALTAIR_DEFAULT_TOP;
+            option_memtop = option_alcyane ? ALCYANE_DEFAULT_TOP :
+                            option_cpm ? CPM_DEFAULT_TOP : ALTAIR_DEFAULT_TOP;
         else if (backend == &backend_6809)
             option_memtop = option_flex ? FLEX9_TOP : SBUG_TOP;
         else if (backend == &backend_8060)

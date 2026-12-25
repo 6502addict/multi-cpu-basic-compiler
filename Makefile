@@ -21,9 +21,9 @@ CFLAGS  = -O2 -Wall -Wextra -std=c99
 CPU8060ASM ?= cpu8060asm
 Z80ASM     ?= z80asm
 
-SRCS     = basc.c lexer.c parser.c be2650.c be6800.c be6502.c be8060.c be8080.c
-RUNTIMES = rt2650.asm rt6800.asm rt6809.asm rt6502.asm rt8060.asm rt8080.asm basc6502.cfg
-PROGS    = basc flexcmd
+SRCS     = basc.c lexer.c parser.c be2650.c be6800.c be6502.c be8060.c be8080.c bec.c
+RUNTIMES = rt2650.asm rt6800.asm rt6809.asm rt6502.asm rt8060.asm rt8080.asm basc6502.cfg rtc.c
+PROGS    = basc flexcmd cpmdisk
 BASC_LIBDIR = $(LIBDIR)/basc
 
 .PHONY: all install uninstall clean distclean FORCE
@@ -40,6 +40,9 @@ basc: $(SRCS) basc.h .libdir
 	$(CC) $(CFLAGS) -DBASC_LIBDIR='"$(BASC_LIBDIR)"' -o $@ $(SRCS) $(LDLIBS)
 
 flexcmd: flexcmd.c
+	$(CC) $(CFLAGS) -o $@ $< $(LDLIBS)
+
+cpmdisk: cpmdisk.c
 	$(CC) $(CFLAGS) -o $@ $< $(LDLIBS)
 
 install: all

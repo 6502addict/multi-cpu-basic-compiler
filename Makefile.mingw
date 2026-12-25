@@ -1,0 +1,42 @@
+# Makefile.mingw : builds the Windows version of basc
+#
+#   under MSYS (MinGW)     make -f Makefile.mingw
+#   cross build from WSL   make -f Makefile.mingw CC=x86_64-w64-mingw32-gcc
+
+CC       = gcc
+CFLAGS   = -O2 -Wall -Wextra -std=c99
+LDFLAGS  = -static
+
+DESTDIR  = win32-retro-tools
+LIBDIR   = $(DESTDIR)/lib/basc
+
+SRCS     = basc.c lexer.c parser.c be2650.c be6800.c be6502.c be8060.c be8080.c bec.c
+RUNTIMES = rt2650.asm rt6800.asm rt6809.asm rt6502.asm rt8060.asm rt8080.asm basc6502.cfg rtc.c
+DOCS     = README.md LICENSE UNLICENSE
+PROGS    = $(DESTDIR)/basc.exe $(DESTDIR)/flexcmd.exe $(DESTDIR)/cpmdisk.exe
+
+.PHONY: all runtimes docs clean
+
+all: $(PROGS) runtimes docs
+
+$(DESTDIR)/basc.exe: $(SRCS) basc.h | $(DESTDIR)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(SRCS)
+
+$(DESTDIR)/flexcmd.exe: flexcmd.c | $(DESTDIR)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $<
+
+$(DESTDIR)/cpmdisk.exe: cpmdisk.c | $(DESTDIR)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $<
+
+runtimes: | $(LIBDIR)
+	cp $(RUNTIMES) $(LIBDIR)
+
+docs: | $(DESTDIR)
+	cp $(DOCS) $(DESTDIR)
+
+$(DESTDIR) $(LIBDIR):
+	mkdir -p $@
+
+# only what this Makefile has made : the directory may hold other tools
+clean:
+	$(RM) $(PROGS) $(addprefix $(LIBDIR)/,$(RUNTIMES)) $(addprefix $(DESTDIR)/,$(DOCS))

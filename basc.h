@@ -4,6 +4,7 @@
  *   lexer.c    source line  -> tokens
  *   parser.c   tokens       -> intermediate code (independent of the CPU)
  *   be2650.c   intermediate -> assembler source for the Signetics 2650
+ *   bec.c      intermediate -> C source
  *
  * A new processor needs one more backend file (and its runtime library),
  * added to the table of basc.c.
@@ -27,6 +28,7 @@
 #define SBUG_TOP   0xDE00           /* 6809 with SBUG : its variables are at $DFC0 */
 #define ALTAIR_DEFAULT_TOP  0xF800  /* 8080p Altair : ALTMON is above                */
 #define ALCYANE_DEFAULT_TOP 0xFF00  /* 8080p Alcyane : RAM up to FFFF                */
+#define CPM_DEFAULT_TOP     0xB800  /* 8080p CP/M : below the BDOS of the 56K (B900H)     */
 #define SCMP_DEFAULT_TOP 0xF800     /* INS8060 : 3 pages of the runtime above, the 6850 at $FF00 */
 #define FLEX9_TOP  0xBE00           /* 6809 with FLEX 9 : the user memory ends at $BFFF */
 #define MAX_FN      26
@@ -157,6 +159,7 @@ extern int option_wrap;
 /* option -e : the environment of the program, 0 the bare machine, 1 FLEX    */
 extern int option_flex;
 extern int option_alcyane;
+extern int option_cpm;
 /* option -s : size of a string buffer, a power of two from 16 to 256,   */
 /* the first byte is the length, so 15 to 255 characters                 */
 extern int option_string;
@@ -171,5 +174,6 @@ extern const struct backend backend_6809;         /* Motorola 6809, compact */
 extern const struct backend backend_8080;         /* Intel 8080 / 8085, compact */
 extern const struct backend backend_8060;         /* National INS8060, compact */
 extern const struct backend backend_6502;         /* MOS 6502, compact */
+extern const struct backend backend_c;            /* ANSI C */
 
 #endif
