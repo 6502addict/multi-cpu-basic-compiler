@@ -62,6 +62,18 @@ The program needs the BDOS at B800 or above (`-m` changes this limit).
 The [games](games/README.md) directory compiles the programs of
 "BASIC Computer Games", which you download yourself.
 
+## Download
+
+Linux x86_64 and Windows 64 bits binaries are on the
+[releases page](https://github.com/6502addict/multi-cpu-basic-compiler/releases/latest).
+
+Linux, into `~/bin` and `~/lib` :
+
+    tar -xzf basc-1.0-linux-x86_64.tar.gz -C ~ --strip-components=1
+
+Windows : extract the zip, the programs are in `win32-retro-tools`.
+The assemblers are in [retro-tools](https://github.com/6502addict/retro-tools).
+
 ## License
 
 Copyright (c) Didier (6502addict).
