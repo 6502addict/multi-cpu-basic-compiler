@@ -3,3 +3,7 @@
 /tests/*
 !/tests/*.bas
 win32-retro-tools/
+
+# the packages of mkrelease.sh
+*.tar.gz
+*.zip

@@ -5,6 +5,7 @@
  *
  * PolyForm Noncommercial 1.0.0, see LICENSE.
  */
+#define _DEFAULT_SOURCE                     /* readlink, under -std=c99 */
 #include <stdlib.h>
 #include <string.h>
 #include "basc.h"
@@ -75,11 +76,33 @@ static FILE *open_next_to_program(const char *name)
     snprintf(path, sizeof path, "%s\\lib\\basc\\%s", program, name);
     return fopen(path, "r");
 }
+#else
+#include <unistd.h>
+
+/* bin and lib side by side : ../lib/basc, seen from the directory of basc */
+static FILE *open_next_to_program(const char *name)
+{
+    char    program[1024];
+    char    path[1024 + 64];
+    char   *slash;
+    ssize_t length = readlink("/proc/self/exe", program, sizeof program - 1);
+
+    if (length <= 0)
+        return NULL;
+    program[length] = '\0';
+    slash = strrchr(program, '/');
+    if (slash == NULL)
+        return NULL;
+    *slash = '\0';
+    snprintf(path, sizeof path, "%s/../lib/basc/%s", program, name);
+    return fopen(path, "r");
+}
 #endif
 
 /* The runtime library of the target.  With -r it is that file.  Without it :
- * $BASC_LIB/name, then BASC_LIBDIR/name (compiled in : where make install puts
- * the runtimes), then name in the current directory. */
+ * $BASC_LIB/name, then lib/basc next to the program, then BASC_LIBDIR/name
+ * (compiled in : where make install puts the runtimes), then name in the
+ * current directory. */
 static FILE *open_runtime(const char *explicit_name, const char *name)
 {
     const char *directory = getenv("BASC_LIB");
@@ -96,12 +119,10 @@ static FILE *open_runtime(const char *explicit_name, const char *name)
             return f;
         }
     }
-#ifdef _WIN32
     f = open_next_to_program(name);
     if (f != NULL) {
         return f;
     }
-#endif
 #ifdef BASC_LIBDIR
     snprintf(path, sizeof path, "%s/%s", BASC_LIBDIR, name);
     f = fopen(path, "r");
