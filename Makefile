@@ -1,6 +1,6 @@
 # Makefile of basc : the BASIC compiler
 #
-#   make            build basc and flexcmd here
+#   make            build basc here ; flexcmd and cpmdisk are in retro-tools
 #   make install    programs in $(BINDIR), runtimes (rt*.asm, basc6502.cfg) in $(LIBDIR)/basc
 #   make uninstall
 #   make clean
@@ -23,7 +23,7 @@ Z80ASM     ?= z80asm
 
 SRCS     = basc.c lexer.c parser.c be2650.c be6800.c be6502.c be8060.c be8080.c bec.c
 RUNTIMES = rt2650.asm rt6800.asm rt6809.asm rt6502.asm rt8060.asm rt8080.asm basc6502.cfg rtc.c
-PROGS    = basc flexcmd cpmdisk
+PROGS    = basc
 BASC_LIBDIR = $(LIBDIR)/basc
 
 .PHONY: all install uninstall clean distclean FORCE
@@ -39,11 +39,6 @@ FORCE:
 basc: $(SRCS) basc.h .libdir
 	$(CC) $(CFLAGS) -DBASC_LIBDIR='"$(BASC_LIBDIR)"' -o $@ $(SRCS) $(LDLIBS)
 
-flexcmd: flexcmd.c
-	$(CC) $(CFLAGS) -o $@ $< $(LDLIBS)
-
-cpmdisk: cpmdisk.c
-	$(CC) $(CFLAGS) -o $@ $< $(LDLIBS)
 
 install: all
 	mkdir -p $(DESTDIR)$(BINDIR) $(DESTDIR)$(BASC_LIBDIR)

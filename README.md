@@ -48,7 +48,8 @@ With `-e cpm` the 8080 program is a CP/M `.COM` file :
     basc -t 8080p -e cpm -o prog.asm prog.bas
     z80asm -8 -fb -oprog.com prog.asm
 
-`cpmdisk` copies it to a disk image of the Altair 8800 (88-DCDD, 8 inch) :
+`cpmdisk`, of [retro-tools](https://github.com/6502addict/retro-tools), copies it to a disk
+image of the Altair 8800 (88-DCDD, 8 inch) :
 
     cpmdisk -n data.dsk                 # new empty disk
     cpmdisk data.dsk prog.com
